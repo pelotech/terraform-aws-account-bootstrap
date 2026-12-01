@@ -9,24 +9,18 @@
   minimumReleaseAge: '7 days',
   packageRules: [
     {
-      description: 'Group pre-commit hook and tflint plugin updates into one PR',
-      matchManagers: [
-        'pre-commit',
-        'tflint-plugin',
-      ],
-      groupName: 'lint tooling',
-    },
-    {
-      description: 'Group GitHub Actions minor and patch updates into one PR',
+      description: 'Group GitHub Actions, pre-commit hook and tflint plugin minor and patch updates into one PR',
       matchManagers: [
         'github-actions',
+        'pre-commit',
+        'tflint-plugin',
       ],
       matchUpdateTypes: [
         'minor',
         'patch',
         'digest',
       ],
-      groupName: 'github actions',
+      groupName: 'ci and lint tooling',
     },
   ],
 }
