@@ -38,17 +38,24 @@ variable "state_bucket" {
   type = object({
     name                    = string
     noncurrent_version_days = optional(number)
+    kms_key_alias           = optional(string)
   })
   default     = null
   description = <<-EOT
     S3 bucket for this account's Terraform state. Null creates no bucket.
       - name: bucket name.
       - noncurrent_version_days: expire old state versions after this many days. Null keeps every version.
+      - kms_key_alias: encrypt with a customer managed KMS key created under alias/<kms_key_alias>, and let the plan role decrypt it. Null uses AES256.
   EOT
 
   validation {
     condition     = try(var.state_bucket.noncurrent_version_days == null || var.state_bucket.noncurrent_version_days >= 1, true)
     error_message = "state_bucket.noncurrent_version_days must be at least 1."
+  }
+
+  validation {
+    condition     = try(!startswith(var.state_bucket.kms_key_alias, "alias/"), true)
+    error_message = "state_bucket.kms_key_alias is the name after alias/; leave the prefix off."
   }
 }
 

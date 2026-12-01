@@ -243,6 +243,11 @@ run "state_bucket" {
     condition     = length(module.state_bucket) == 1
     error_message = "state bucket should be created when state_bucket is set"
   }
+
+  assert {
+    condition     = length(aws_kms_key.state) == 0 && length(aws_iam_role_policy.plan_state_kms) == 0
+    error_message = "no KMS key or plan role policy without kms_key_alias"
+  }
 }
 
 run "no_state_bucket" {
@@ -261,6 +266,57 @@ run "state_noncurrent_version_days_positive" {
     state_bucket = {
       name                    = "my-org-sor-tfstate"
       noncurrent_version_days = 0
+    }
+  }
+
+  expect_failures = [var.state_bucket]
+}
+
+run "state_bucket_kms" {
+  command = plan
+
+  variables {
+    state_bucket = {
+      name          = "my-org-sor-tfstate"
+      kms_key_alias = "terraform-state"
+    }
+  }
+
+  assert {
+    condition     = length(aws_kms_key.state) == 1 && aws_kms_alias.state[0].name == "alias/terraform-state"
+    error_message = "kms_key_alias should create a key under alias/<kms_key_alias>"
+  }
+
+  assert {
+    condition     = aws_iam_role_policy.plan_state_kms[0].role == "ci-plan"
+    error_message = "the plan role should get kms:Decrypt on the state key"
+  }
+}
+
+run "state_bucket_kms_without_github" {
+  command = plan
+
+  variables {
+    github = null
+    state_bucket = {
+      name          = "my-org-sor-tfstate"
+      kms_key_alias = "terraform-state"
+    }
+  }
+
+  assert {
+    condition     = length(aws_kms_key.state) == 1 && length(aws_iam_role_policy.plan_state_kms) == 0
+    error_message = "no plan role policy when github is null"
+  }
+}
+
+run "state_kms_key_alias_without_prefix" {
+  command = plan
+
+  variables {
+    state_bucket = {
+      name          = "my-org-sor-tfstate"
+      kms_key_alias = "alias/terraform-state"
     }
   }
 
