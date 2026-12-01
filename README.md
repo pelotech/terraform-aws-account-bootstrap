@@ -164,7 +164,7 @@ terraform test
 | Name | Source | Version |
 | ---- | ------ | ------- |
 | <a name="module_oidc"></a> [oidc](#module\_oidc) | pelotech/oidc-github/aws | 1.2.1 |
-| <a name="module_state_bucket"></a> [state\_bucket](#module\_state\_bucket) | terraform-aws-modules/s3-bucket/aws | 5.17.0 |
+| <a name="module_state_bucket"></a> [state\_bucket](#module\_state\_bucket) | terraform-aws-modules/s3-bucket/aws | 5.18.0 |
 
 ## Resources
 
