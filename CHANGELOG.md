@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/pelotech/terraform-aws-account-bootstrap/compare/v0.3.2...v0.4.0) (2026-12-01)
+
+
+### Features
+
+* optional KMS encryption for the state bucket ([#29](https://github.com/pelotech/terraform-aws-account-bootstrap/issues/29)) ([32fd123](https://github.com/pelotech/terraform-aws-account-bootstrap/commit/32fd123e0cb3fdc0a50291acd3a50a217f4a24c2))
+
+
+### Chores
+
+* **deps:** update cachix/install-nix-action action to v32 ([#27](https://github.com/pelotech/terraform-aws-account-bootstrap/issues/27)) ([f14619e](https://github.com/pelotech/terraform-aws-account-bootstrap/commit/f14619e2bfdb55b58662c3cdcb5dc77141b5bcde))
+* **deps:** update pre-commit hook antonbabenko/pre-commit-terraform to v1.109.5 ([#21](https://github.com/pelotech/terraform-aws-account-bootstrap/issues/21)) ([b2c7277](https://github.com/pelotech/terraform-aws-account-bootstrap/commit/b2c72777023f6ba29560900befde6b8f30203391))
+* **deps:** update pre-commit hook pre-commit/pre-commit-hooks to v6 ([#31](https://github.com/pelotech/terraform-aws-account-bootstrap/issues/31)) ([5996b1b](https://github.com/pelotech/terraform-aws-account-bootstrap/commit/5996b1b99a2fe4c394fe6ac43ace0ccca5a3ed4d))
+* **deps:** update pre-commit hook zizmorcore/zizmor-pre-commit to v1.33.1 ([#30](https://github.com/pelotech/terraform-aws-account-bootstrap/issues/30)) ([da3c390](https://github.com/pelotech/terraform-aws-account-bootstrap/commit/da3c390034f44a6774942b564d9cd6a037a4d2ff))
+* **deps:** update terraform terraform-aws-modules/s3-bucket/aws to v5.18.0 ([#26](https://github.com/pelotech/terraform-aws-account-bootstrap/issues/26)) ([10b1032](https://github.com/pelotech/terraform-aws-account-bootstrap/commit/10b1032330fd380f4efae1393ace083d58670c37))
+* **renovate:** group github actions minor and patch updates into one pr ([#23](https://github.com/pelotech/terraform-aws-account-bootstrap/issues/23)) ([357339a](https://github.com/pelotech/terraform-aws-account-bootstrap/commit/357339aeb07d6b3bd26125508dd2a0533efa6e46))
+
 ## [0.3.2](https://github.com/pelotech/terraform-aws-account-bootstrap/compare/v0.3.1...v0.3.2) (2026-11-17)
 
 
