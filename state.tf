@@ -5,7 +5,7 @@ locals {
 module "state_bucket" {
   count   = var.state_bucket == null ? 0 : 1
   source  = "terraform-aws-modules/s3-bucket/aws"
-  version = "5.17.0"
+  version = "5.18.0"
 
   bucket = var.state_bucket.name
   tags   = var.tags
