@@ -7,7 +7,7 @@ Every part is optional. Set an input to turn that part on; leave it `null` to sk
 | Input | Creates |
 | ----- | ------- |
 | `github` | A GitHub Actions OIDC provider, plus an **apply** role (`AdministratorAccess`) and a **plan** role (`ReadOnlyAccess`). Built with [`pelotech/oidc-github`](https://registry.terraform.io/modules/pelotech/oidc-github/aws). |
-| `state_bucket` | An S3 bucket for Terraform state: versioned, AES256-encrypted, TLS-only, with public access blocked. |
+| `state_bucket` | An S3 bucket for Terraform state: versioned, TLS-only, with public access blocked. Encrypted with AES256, or with a customer managed KMS key when `kms_key_alias` is set. |
 | `management_account` | `OrganizationAccountAccessRole` and/or `AWSControlTowerExecution`. Both are `AdministratorAccess` and trust only the organization management account. |
 
 The module manages one account, declares no provider blocks and is partition-aware, so the same code works in commercial and GovCloud.
@@ -116,6 +116,33 @@ terraform {
 
 If you do want plans to lock, pass a policy through `github.plan_policy_arns` that allows `s3:PutObject` and `s3:DeleteObject` on `arn:aws:s3:::<bucket>/*.tflock`.
 
+### KMS encryption
+
+Set `state_bucket.kms_key_alias` to encrypt with a customer managed KMS key instead of AES256. The module creates the key (with rotation on) under `alias/<kms_key_alias>`, and gives the plan role `kms:Decrypt` on it, which `ReadOnlyAccess` lacks.
+
+### Adopting an existing state bucket
+
+Set `name` to the existing bucket, and `kms_key_alias` to its key's alias if it uses one. Then import with `import` blocks, and remove them after the apply:
+
+```hcl
+import {
+  to = module.workloads.module.state_bucket[0].aws_s3_bucket.this[0]
+  id = "my-org-workloads-tfstate"
+}
+# Same id for aws_s3_bucket_versioning, aws_s3_bucket_server_side_encryption_configuration
+# and aws_s3_bucket_public_access_block (all .this[0]).
+import {
+  to = module.workloads.aws_kms_key.state[0]
+  id = "<key id>"
+}
+import {
+  to = module.workloads.aws_kms_alias.state[0]
+  id = "alias/terraform-state"
+}
+```
+
+Expect in-place changes on the first apply, not replacements: the TLS-only bucket policy, key rotation, and the key description (`Terraform state key`) if it differs. A DynamoDB lock table isn't managed here; switch to `use_lockfile = true` and delete the table.
+
 ## Management account access (`management_account`)
 
 `management_account` must enable at least one of these roles:
@@ -171,7 +198,10 @@ terraform test
 | Name | Type |
 | ---- | ---- |
 | [aws_iam_role.management](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
+| [aws_iam_role_policy.plan_state_kms](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
 | [aws_iam_role_policy_attachment.management](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
+| [aws_kms_alias.state](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_alias) | resource |
+| [aws_kms_key.state](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/kms_key) | resource |
 | [aws_iam_roles.sso](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/iam_roles) | data source |
 | [aws_partition.current](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/partition) | data source |
 
@@ -181,7 +211,7 @@ terraform test
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_github"></a> [github](#input\_github) | GitHub Actions access to this account: an OIDC provider plus an apply role (AdministratorAccess) and a plan role (ReadOnlyAccess). Null creates none of them.<br/>  - repository: owner/name, as it appears in the OIDC sub claim. If the organization or repository customizes the sub claim to include IDs, use owner@owner\_id/name@repo\_id.<br/>  - apply\_subjects / plan\_subjects: OIDC subject claims each role trusts, without the repo:<repository>: prefix, e.g. ["environment:prod"], ["ref:refs/heads/main"], ["pull\_request"].<br/>  - apply\_role\_name / plan\_role\_name: role names (default ci-apply / ci-plan).<br/>  - plan\_policy\_arns: extra policy ARNs for the plan role.<br/>  - sso\_admin\_permission\_sets: Identity Center permission sets (e.g. ["AdministratorAccess"]) whose roles in this account may assume the apply role, to reach what only the apply role can (EKS cluster-creator admin, KMS keys it administers). | <pre>object({<br/>    repository                = string<br/>    apply_subjects            = list(string)<br/>    plan_subjects             = list(string)<br/>    apply_role_name           = optional(string, "ci-apply")<br/>    plan_role_name            = optional(string, "ci-plan")<br/>    plan_policy_arns          = optional(list(string), [])<br/>    sso_admin_permission_sets = optional(list(string), [])<br/>  })</pre> | `null` | no |
 | <a name="input_management_account"></a> [management\_account](#input\_management\_account) | Roles the organization management account uses to reach this account, each AdministratorAccess and trusting only the management account. Null (e.g. in the management account itself) creates none.<br/>  - id: management account ID.<br/>  - create\_organization\_access\_role: OrganizationAccountAccessRole. Organizations creates it only for accounts it creates, so set this for accounts invited into the organization.<br/>  - create\_controltower\_execution\_role: AWSControlTowerExecution, which Control Tower needs to enroll an existing account.<br/>  - previous\_management\_account\_ids: also trusted by OrganizationAccountAccessRole while migrating an account transferred from another organization; set back to [] at cutover. | <pre>object({<br/>    id                                 = string<br/>    create_organization_access_role    = optional(bool, false)<br/>    create_controltower_execution_role = optional(bool, false)<br/>    previous_management_account_ids    = optional(list(string), [])<br/>  })</pre> | `null` | no |
-| <a name="input_state_bucket"></a> [state\_bucket](#input\_state\_bucket) | S3 bucket for this account's Terraform state. Null creates no bucket.<br/>  - name: bucket name.<br/>  - noncurrent\_version\_days: expire old state versions after this many days. Null keeps every version. | <pre>object({<br/>    name                    = string<br/>    noncurrent_version_days = optional(number)<br/>  })</pre> | `null` | no |
+| <a name="input_state_bucket"></a> [state\_bucket](#input\_state\_bucket) | S3 bucket for this account's Terraform state. Null creates no bucket.<br/>  - name: bucket name.<br/>  - noncurrent\_version\_days: expire old state versions after this many days. Null keeps every version.<br/>  - kms\_key\_alias: encrypt with a customer managed KMS key created under alias/<kms\_key\_alias>, and let the plan role decrypt it. Null uses AES256. | <pre>object({<br/>    name                    = string<br/>    noncurrent_version_days = optional(number)<br/>    kms_key_alias           = optional(string)<br/>  })</pre> | `null` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags applied to the resources this module creates. | `map(string)` | `{}` | no |
 
 ## Outputs
